@@ -92,3 +92,4 @@ app.get('/login', async (req, res) => {
 })
 
 app.listen(PORT, () => console.log(`Servidor backend escuchando en http://localhost:${PORT}`))
+

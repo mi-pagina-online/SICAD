@@ -1,6 +1,5 @@
-// conversor.jsx (o conversor.js)
 import { useState } from 'react';
-import './App.css';
+import './Conversor.css'; 
 
 function Conversor({ onInicio }) {
   const [textoAVoz, setTextoAVoz] = useState('');
@@ -30,14 +29,13 @@ function Conversor({ onInicio }) {
   function volverAlInicio() {
     setTextoAVoz('');
     setVozATexto('');
-    // Si la prop existe, llama a la función para cerrar sesión en App
     if (typeof onInicio === 'function') {
       onInicio();
     }
   }
 
   return (
-    <>
+    <div className="conversor-container">
       <h1>CONVERSOR TTS Y STT</h1>
       <h3>Texto a Voz</h3>
       <input type="text" value={textoAVoz} onChange={CambiarTexto} />
@@ -46,8 +44,8 @@ function Conversor({ onInicio }) {
       <button onClick={grabarVozATexto}>Grabar</button>
       <p>{vozATexto}</p>
       <button onClick={volverAlInicio}>INICIO</button>
-    </>
+    </div>
   );
 }
 
-export default Conversor;
+export default Conversor;

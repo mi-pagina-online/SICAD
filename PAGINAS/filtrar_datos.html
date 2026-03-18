@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SICAD - Filtrar Reporte</title>
+  <link rel="stylesheet" href="../PAGINAS/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD</h2>
+    <div class="nav-links">
+      <a href="mock_actividad.html">
+        <i class="fas fa-chart-line"></i> Actividad
+      </a>
+      <a href="mock_escanear.html">
+        <i class="fas fa-qrcode"></i> Escanear QR
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="filter-container">
+      <div class="filter-card">
+        <div class="filter-header">
+          <i class="fas fa-filter"></i>
+          <h3>Filtrar Reporte para Excel</h3>
+          <p>Seleccione el tipo de filtro y la fecha para generar el reporte</p>
+        </div>
+
+        <div class="filter-group">
+          <label for="tipoFiltro">
+            <i class="fas fa-filter-circle"></i> Seleccionar tipo de filtro *
+          </label>
+          <select id="tipoFiltro" required class="select-custom">
+            <option value="">Seleccione...</option>
+            <option value="mes">Por Mes</option>
+            <option value="dia">Por Día</option>
+          </select>
+        </div>
+
+        <div id="contenedorFecha" class="filter-content" style="display: none;">
+          <!-- Contenido dinámico -->
+        </div>
+
+        <div class="filter-actions">
+          <button id="generarExcel" class="btn-success">
+            <i class="fas fa-file-excel"></i> Generar archivo Excel
+          </button>
+        </div>
+
+        <div id="filter-messages"></div>
+      </div>
+    </div>
+  </main>
+
+<script>
+const tipoFiltro = document.getElementById("tipoFiltro");
+const contenedorFecha = document.getElementById("contenedorFecha");
+const messagesDiv = document.getElementById("filter-messages");
+
+function showMessage(message, type) {
+  const types = {
+    success: { icon: 'check-circle', color: '#38a169', bg: '#c6f6d5' },
+    error: { icon: 'exclamation-circle', color: '#e53e3e', bg: '#fed7d7' },
+    info: { icon: 'info-circle', color: '#4299e1', bg: '#ebf8ff' }
+  };
+  
+  const config = types[type];
+  
+  messagesDiv.innerHTML = `
+    <div class="alert-message ${type}">
+      <i class="fas fa-${config.icon}"></i>
+      <div>${message}</div>
+    </div>
+  `;
+  
+  messagesDiv.style.display = 'block';
+}
+
+tipoFiltro.addEventListener("change", () => {
+  contenedorFecha.innerHTML = "";
+  contenedorFecha.style.display = "none";
+  messagesDiv.style.display = "none";
+
+  if (tipoFiltro.value === "mes") {
+    contenedorFecha.innerHTML = `
+      <div class="filter-group">
+        <label for="fechaSeleccion">
+          <i class="fas fa-calendar-alt"></i> Seleccionar mes *
+        </label>
+        <input type="month" id="fechaSeleccion" required 
+               class="select-custom" style="padding: 14px 16px;">
+      </div>
+    `;
+    contenedorFecha.style.display = "block";
+  }
+
+  if (tipoFiltro.value === "dia") {
+    const today = new Date().toISOString().split('T')[0];
+    contenedorFecha.innerHTML = `
+      <div class="filter-group">
+        <label for="fechaSeleccion">
+          <i class="fas fa-calendar-day"></i> Seleccionar día *
+        </label>
+        <input type="date" id="fechaSeleccion" required 
+               class="select-custom" style="padding: 14px 16px;"
+               max="${today}">
+      </div>
+    `;
+    contenedorFecha.style.display = "block";
+  }
+});
+
+document.getElementById("generarExcel").addEventListener("click", () => {
+  const tipo = tipoFiltro.value;
+  const fecha = document.getElementById("fechaSeleccion")?.value;
+
+  if (!tipo) {
+    showMessage("Por favor, seleccione un tipo de filtro", "error");
+    tipoFiltro.focus();
+    return;
+  }
+
+  if (!fecha) {
+    showMessage(`Por favor, seleccione una ${tipo === "mes" ? "fecha del mes" : "fecha del día"}`, "error");
+    document.getElementById("fechaSeleccion")?.focus();
+    return;
+  }
+
+  // Guardar selección
+  localStorage.setItem("tipoFiltro", tipo);
+  localStorage.setItem("fechaSeleccion", fecha);
+
+  // Mostrar loading
+  const btn = document.getElementById("generarExcel");
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+  btn.disabled = true;
+
+  // Redirigir después de 1 segundo
+  setTimeout(() => {
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+    window.location.href = "descargar_archivo.html";
+  }, 1000);
+});
+
+// Validación de sesión
+if(!localStorage.getItem('logueado')){
+  window.location.href = "http://localhost:5173/";
+}
+
+// Bloquear botón atrás
+window.history.pushState(null, "", window.location.href);
+window.onpopstate = function() {
+  window.history.pushState(null, "", window.location.href);
+};
+
+// Cerrar sesión
+document.getElementById('logout').addEventListener('click', async function(e){
+  e.preventDefault();
+
+  if(confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+    localStorage.removeItem('logueado');
+    
+    try {
+      await fetch("http://localhost:3000/logout", {
+        credentials: "include"
+      });
+    } catch (e) {}
+    
+    document.body.style.opacity = '0.7';
+    setTimeout(() => {
+      window.location.href = 'http://localhost:5173/';
+    }, 300);
+  }
+});
+</script>
+
+<style>
+.filter-header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.filter-header i {
+  font-size: 3rem;
+  color: #4299e1;
+  margin-bottom: 20px;
+  display: block;
+}
+
+.filter-header h3 {
+  margin: 0 0 10px 0;
+  color: #2d3748;
+}
+
+.filter-header p {
+  color: #718096;
+  margin: 0;
+}
+</style>
+</body>
+</html>

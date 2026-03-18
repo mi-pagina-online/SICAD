@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SICAD - Actualizar Guardia</title>
+
+  <link rel="stylesheet" href="../PAGINAS/../PAGINAS/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+  <aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD admin</h2>
+    <div class="nav-links">
+      <a href="mock_aprendices.html">
+        <i class="fas fa-users"></i> Aprendices
+      </a>
+      <a href="mock_seguridad">
+        <i class="fas fa-users"></i> Seguridad
+      </a>
+            </a>
+      <a href="mock_administrador.html">
+        <i class="fas fa-chart-line"></i> Administrador
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="update-container">
+      <div class="update-card">
+        <div class="update-header">
+          <i class="fas fa-user-edit"></i>
+          <h3>Actualizar Información del Guardia</h3>
+        </div>
+
+        <form id="formActualizar" class="update-form">
+
+          <div class="update-group">
+            <label><i class="fas fa-user"></i> Nombres *</label>
+            <input type="text" id="nombre" required>
+          </div>
+
+          <div class="update-group">
+            <label><i class="fas fa-user"></i> Apellidos *</label>
+            <input type="text" id="apellido" required>
+          </div>
+
+          <div class="update-group">
+            <label><i class="fas fa-id-card"></i> Tipo de Documento *</label>
+            <select id="tipoDoc" required class="select-custom">
+              <option value="">Seleccione...</option>
+              <option value="CC">Cédula</option>
+              <option value="TI">Tarjeta</option>
+              <option value="CE">Extranjería</option>
+              <option value="PPT">PPT</option>
+            </select>
+          </div>
+
+          <div class="update-group">
+            <label><i class="fas fa-id-card-alt"></i> Número de Documento *</label>
+            <input type="text" id="usuario" required>
+          </div>
+
+          <div class="update-group">
+            <label><i class="fas fa-envelope"></i> Correo</label>
+            <input type="email" id="correo">
+          </div>
+
+          <div class="update-group">
+            <label><i class="fas fa-phone"></i> Teléfono</label>
+            <input type="text" id="telefono">
+          </div>
+
+          <div class="update-actions">
+            <button type="button" id="btn-cancel" class="btn-secondary">
+              <i class="fas fa-times"></i> Cancelar
+            </button>
+            <button type="submit" class="btn-primary">
+              <i class="fas fa-save"></i> Actualizar Guardia
+            </button>
+          </div>
+        </form>
+
+        <div id="update-messages"></div>
+      </div>
+    </div>
+  </main>
+
+<script>
+const params = new URLSearchParams(location.search);
+const id = params.get('id');
+
+if (!id) location.href = 'mock_seguridad';
+
+const nombre = document.getElementById('nombre');
+const apellido = document.getElementById('apellido');
+const tipoDoc = document.getElementById('tipoDoc');
+const usuario = document.getElementById('usuario');
+const correo = document.getElementById('correo');
+const telefono = document.getElementById('telefono');
+const messages = document.getElementById('update-messages');
+
+function msg(text, type) {
+  messages.innerHTML = `<div class="alert-message ${type}">${text}</div>`;
+}
+
+// 🔹 Cargar administrador
+fetch(`http://localhost:3000/admin/${id}`, { credentials:'include' })
+  .then(res => res.json())
+  .then(data => {
+    nombre.value = data.nombre || '';
+    apellido.value = data.apellido || '';
+    tipoDoc.value = data.tipoDoc || '';
+    usuario.value = data.usuario || '';
+    correo.value = data.correo || '';
+    telefono.value = data.telefono || '';
+  })
+  .catch(() => msg('Error al cargar administrador', 'error'));
+
+// 🔹 Actualizar
+document.getElementById('formActualizar').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const res = await fetch(`http://localhost:3000/actualizar-admin/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({
+      nombre: nombre.value.trim(),
+      apellido: apellido.value.trim(),
+      tipoDoc: tipoDoc.value,
+      usuario: usuario.value.trim(),
+      correo: correo.value.trim(),
+      telefono: telefono.value.trim()
+    })
+  });
+
+  if (!res.ok) {
+    msg('Error al actualizar administrador', 'error');
+    return;
+  }
+
+  msg('Administrador actualizado correctamente', 'success');
+  setTimeout(() => location.href = 'mock_seguridad', 1200);
+});
+
+// Cancelar
+document.getElementById('btn-cancel').addEventListener('click', function(){
+  if(confirm('¿Desea cancelar la búsqueda?')) {
+    window.location.href = 'mock_aprendices.html';
+  }
+});
+
+// Bloquear botón atrás
+window.history.pushState(null, "", window.location.href);
+window.onpopstate = function() {
+  window.history.pushState(null, "", window.location.href);
+};
+
+// Cerrar sesión
+document.getElementById('logout').addEventListener('click', async function(e){
+  e.preventDefault();
+
+  if(confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+    localStorage.removeItem('logueado');
+    
+    try {
+      await fetch("http://localhost:3000/logout", {
+        credentials: "include"
+      });
+    } catch (e) {}
+    
+    document.body.style.opacity = '0.7';
+    setTimeout(() => {
+      window.location.href = 'http://localhost:5173/';
+    }, 300);
+  }
+});
+
+</script>
+
+
+</body>
+</html>

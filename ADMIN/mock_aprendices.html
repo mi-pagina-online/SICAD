@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SICAD - Gestión de Aprendices</title>
+  <link rel="stylesheet" href="../PAGINAS/../PAGINAS/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD admin</h2>
+    <div class="nav-links">
+      <a href="mock_aprendices.html">
+        <i class="fas fa-users"></i> Aprendices
+      </a>
+      <a href="mock_seguridad">
+        <i class="fas fa-users"></i> Seguridad
+      </a>
+            </a>
+      <a href="mock_administrador.html">
+        <i class="fas fa-chart-line"></i> Administrador
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+  
+  <main class="content">
+    <div class="content-header">
+      <h3>Gestión de Aprendices</h3>
+      <p class="content-subtitle">Administra y controla la información de los aprendices del programa</p>
+    </div>
+    
+    <div class="actions">
+      <button id="btn-registrar" class="btn">
+        <i class="fas fa-user-plus"></i> Registrar Aprendiz
+      </button>
+      <button id="btn-actualizar" class="btn">
+        <i class="fas fa-edit"></i> Actualizar Datos
+      </button>
+      <button id="btn-descargar" class="btn">
+        <i class="fas fa-download"></i> Descargar Código QR
+      </button>
+    </div>
+    
+    <div id="aprendicesGrid">
+      <!-- Estado vacío profesional -->
+      <div class="empty-state">
+        <h4>No hay aprendices registrados</h4>
+        <p>Comienza registrando un nuevo aprendiz usando el botón "Registrar Aprendiz"</p>
+      </div>
+      
+      <!-- Ejemplo de tarjeta de aprendiz (puedes replicar esta estructura dinámicamente) -->
+      <!-- 
+      <div class="card">
+        <div class="card-header">
+          <strong>Juan Pérez Rodríguez</strong>
+          <span class="card-status">Activo</span>
+        </div>
+        <div class="card-details">
+          <div><strong>Documento:</strong> 123456789</div>
+          <div><strong>Ficha:</strong> 2557866</div>
+          <div><strong>Programa:</strong> ADSO</div>
+          <div><strong>Contacto:</strong> juan@email.com</div>
+        </div>
+        <div class="card-actions">
+          <button class="edit-btn"><i class="fas fa-edit"></i> Editar</button>
+          <button class="delete-btn"><i class="fas fa-trash"></i> Eliminar</button>
+        </div>
+      </div>
+      -->
+    </div>
+  </main>
+
+<script>
+  function escapeHtml(str){
+    if(!str) return '';
+    return str.replace(/[&<>"']/g, function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m];});
+  }
+
+  // Cerrar sesión mejorado
+  document.getElementById('logout').addEventListener('click', async function(e){
+    e.preventDefault();
+    
+    // Mostrar confirmación
+    if(confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+      try { 
+        localStorage.removeItem('logueado'); 
+      } catch(e) {}
+      
+      try {
+        await fetch("http://localhost:3000/logout", {
+          credentials: "include"
+        });
+      } catch (e) {
+        console.log("Sesión cerrada localmente");
+      }
+      
+      // Redirección con feedback visual
+      document.body.style.opacity = '0.7';
+      setTimeout(() => {
+        window.location.href = 'http://localhost:5173/';
+      }, 300);
+    }
+  });
+
+  // Navegación entre páginas
+  document.getElementById('btn-registrar').addEventListener('click', function(){
+    window.location.href = 'registrar_aprendiz.html';
+  });
+
+  document.getElementById('btn-actualizar').addEventListener('click', function(){
+    window.location.href = 'actualizar_aprendiz.html';
+  });
+
+  document.getElementById('btn-descargar').addEventListener('click', function(){
+    window.location.href = 'descargar.html';
+  });
+  
+  // Validación de sesión
+  if(!localStorage.getItem('logueado')){
+    window.location.href = "http://localhost:5173/";
+  }
+
+  // Bloquear botón atrás
+  window.history.pushState(null, "", window.location.href);
+  window.onpopstate = function() {
+    window.history.pushState(null, "", window.location.href);
+  };
+
+  // Efecto de hover en tarjetas (si se añaden dinámicamente)
+  document.addEventListener('mouseover', function(e) {
+    if(e.target.closest('.card')) {
+      e.target.closest('.card').classList.add('hover');
+    }
+  });
+  
+  document.addEventListener('mouseout', function(e) {
+    if(e.target.closest('.card')) {
+      e.target.closest('.card').classList.remove('hover');
+    }
+  });
+
+  // Indicador de página activa en sidebar
+  const currentPage = window.location.pathname.split('/').pop();
+  const navLinks = document.querySelectorAll('.sidebar a');
+  navLinks.forEach(link => {
+    const href = link.getAttribute('href');
+    if(href === currentPage || (currentPage === '' && href === 'mock_aprendices.html')) {
+      link.classList.add('active');
+    }
+  });
+</script>
+</body>
+</html>

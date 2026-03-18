@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SICAD - Escanear QR</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+</head>
+
+<body>
+<aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD</h2>
+    <div class="nav-links">
+      <a href="mock_actividad.html" class="active">
+        <i class="fas fa-chart-line"></i> Actividad
+      </a>
+      <a href="mock_escanear.html">
+        <i class="fas fa-qrcode"></i> Escanear QR
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+<div class="content">
+  <div class="content-header">
+    <h3><i class="fas fa-qrcode"></i> Escanear Código QR</h3>
+    <p class="content-subtitle">Escanea el código QR de un aprendiz para registrar su ingreso o salida</p>
+  </div>
+
+  <div class="scanner-container">
+    <div class="scanner-card">
+      <div class="scanner-header">
+        <h4><i class="fas fa-camera"></i> Escáner de QR</h4>
+        <div class="scanner-status">
+          <span class="status-indicator active"></span>
+          <span>Listo</span>
+        </div>
+      </div>
+      
+      <div class="scanner-wrapper">
+        <div id="reader" class="qr-scanner"></div>
+        <div class="scanner-guide">
+          <div class="guide-line"></div>
+          <div class="guide-corner top-left"></div>
+          <div class="guide-corner top-right"></div>
+          <div class="guide-corner bottom-left"></div>
+          <div class="guide-corner bottom-right"></div>
+        </div>
+      </div>
+      
+      <div class="scanner-instructions">
+        <h5><i class="fas fa-info-circle"></i> Instrucciones:</h5>
+        <ul>
+          <li>Asegúrate de tener buena iluminación</li>
+          <li>Coloca el código QR dentro del recuadro</li>
+          <li>Mantén el dispositivo estable</li>
+          <li>El escaneo se realiza automáticamente</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-header">
+        <h4><i class="fas fa-clipboard-check"></i> Resultado del Escaneo</h4>
+        <button id="btn-reset" class="btn-small">
+          <i class="fas fa-redo"></i> Reiniciar
+        </button>
+      </div>
+      
+      <div id="resultado" class="result-content">
+        <div class="result-placeholder">
+          <i class="fas fa-qrcode result-icon"></i>
+          <p>Esperando escaneo...</p>
+          <small>El resultado aparecerá aquí</small>
+        </div>
+      </div>
+      
+      <div class="result-stats">
+        <div class="stat-item">
+          <i class="fas fa-clock"></i>
+          <div>
+            <span class="stat-value">Último escaneo</span>
+            <span class="stat-label" id="last-scan-time">--:--</span>
+          </div>
+        </div>
+        <div class="stat-item">
+          <i class="fas fa-check-circle"></i>
+          <div>
+            <span class="stat-value">Exitosos hoy</span>
+            <span class="stat-label" id="successful-scans">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="manual-entry">
+    <h5><i class="fas fa-keyboard"></i> Entrada Manual</h5>
+    <div class="manual-input-group">
+      <input type="text" id="manual-code" placeholder="Ingresa el código QR manualmente" class="filtro-input">
+      <button id="btn-manual-submit" class="btn">
+        <i class="fas fa-paper-plane"></i> Verificar
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+let html5QrCode;
+let successfulScans = parseInt(localStorage.getItem('successfulScans') || '0');
+let isScanning = false;
+
+document.getElementById('successful-scans').textContent = successfulScans;
+
+function updateScanTime() {
+  const now = new Date();
+  const timeString = now.toLocaleTimeString('es-CO', { 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  });
+  document.getElementById('last-scan-time').textContent = timeString;
+}
+
+function showResult(message, type = 'info') {
+  const resultDiv = document.getElementById('resultado');
+  const types = {
+    success: { icon: 'check-circle', color: '#38a169', bg: '#c6f6d5' },
+    error: { icon: 'times-circle', color: '#e53e3e', bg: '#fed7d7' },
+    info: { icon: 'info-circle', color: '#4299e1', bg: '#ebf8ff' },
+    warning: { icon: 'exclamation-triangle', color: '#ed8936', bg: '#feebc8' }
+  };
+  
+  const config = types[type];
+  
+  resultDiv.innerHTML = `
+    <div class="result-message ${type}">
+      <i class="fas fa-${config.icon}" style="color: ${config.color};"></i>
+      <div>
+        <strong>${message}</strong>
+        ${type === 'success' ? '<p style="margin-top: 5px; font-size: 0.9em; color: #4a5568;">Redirigiendo en 2 segundos...</p>' : ''}
+      </div>
+    </div>
+  `;
+  
+  resultDiv.style.backgroundColor = config.bg;
+  resultDiv.style.border = `1px solid ${config.color}20`;
+}
+
+function onScanSuccess(decodedText) {
+  if (isScanning) return;
+  isScanning = true;
+  
+  document.querySelector('.scanner-status span:last-child').textContent = 'Procesando...';
+  document.querySelector('.status-indicator').className = 'status-indicator processing';
+  
+  showResult(`Código detectado: <code>${decodedText}</code>`, 'info');
+  updateScanTime();
+  
+  // Detener el escáner temporalmente
+  html5QrCode.stop().then(() => {
+    // Buscar el serial en la base de datos
+    fetch(`http://localhost:3000/buscar-por-qr/${decodedText}`)
+      .then(res => {
+        if (!res.ok) throw new Error('Código no registrado');
+        return res.json();
+      })
+      .then(data => {
+        // Incrementar contador de escaneos exitosos
+        successfulScans++;
+        localStorage.setItem('successfulScans', successfulScans);
+        document.getElementById('successful-scans').textContent = successfulScans;
+        
+        showResult(`✅ Aprendiz encontrado: ${data.nombre} ${data.apellido}`, 'success');
+        document.querySelector('.scanner-status span:last-child').textContent = 'Éxito';
+        document.querySelector('.status-indicator').className = 'status-indicator success';
+        
+        // Redirigir después de 2 segundos
+        setTimeout(() => {
+          window.location.href = `ingreso_salida.html?id=${data.aprendiz_id}&serial=${decodedText}`;
+        }, 2000);
+      })
+      .catch((error) => {
+        showResult(`❌ ${error.message}. Intenta con otro código.`, 'error');
+        document.querySelector('.scanner-status span:last-child').textContent = 'Error';
+        document.querySelector('.status-indicator').className = 'status-indicator error';
+        
+        // Reactivar escáner después de 3 segundos
+        setTimeout(() => {
+          resetScanner();
+        }, 3000);
+      });
+  }).catch(err => {
+    console.error("Error al detener escáner:", err);
+    isScanning = false;
+  });
+}
+
+function resetScanner() {
+  isScanning = false;
+  document.querySelector('.scanner-status span:last-child').textContent = 'Listo';
+  document.querySelector('.status-indicator').className = 'status-indicator active';
+  
+  document.getElementById('resultado').innerHTML = `
+    <div class="result-placeholder">
+      <i class="fas fa-qrcode result-icon"></i>
+      <p>Esperando escaneo...</p>
+      <small>El resultado aparecerá aquí</small>
+    </div>
+  `;
+  document.getElementById('resultado').style.backgroundColor = '';
+  document.getElementById('resultado').style.border = '';
+  
+  // Reactivar escáner
+  html5QrCode.start(
+    { facingMode: "environment" },
+    { 
+      fps: 10, 
+      qrbox: { width: 250, height: 250 },
+      aspectRatio: 1.0
+    },
+    onScanSuccess
+  ).catch(err => {
+    showResult(`Error de cámara: ${err}`, 'error');
+  });
+}
+
+function startScanner() {
+  html5QrCode = new Html5Qrcode("reader");
+  
+  html5QrCode.start(
+    { facingMode: "environment" },
+    { 
+      fps: 10, 
+      qrbox: { width: 250, height: 250 },
+      aspectRatio: 1.0,
+      showTorchButtonIfSupported: true
+    },
+    onScanSuccess
+  ).catch(err => {
+    showResult(`Error al iniciar la cámara: ${err}. Asegúrate de otorgar los permisos necesarios.`, 'error');
+  });
+}
+
+window.addEventListener("load", () => {
+  startScanner();
+  
+  // Botón de reinicio
+  document.getElementById('btn-reset').addEventListener('click', resetScanner);
+  
+  // Entrada manual
+  document.getElementById('btn-manual-submit').addEventListener('click', function() {
+    const manualCode = document.getElementById('manual-code').value.trim();
+    if (manualCode) {
+      onScanSuccess(manualCode);
+    }
+  });
+  
+  document.getElementById('manual-code').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+      const manualCode = this.value.trim();
+      if (manualCode) {
+        onScanSuccess(manualCode);
+      }
+    }
+  });
+});
+
+// Validación de sesión
+if(!localStorage.getItem('logueado')){
+  window.location.href = "http://localhost:5173/";
+}
+
+// Bloquear botón atrás
+window.history.pushState(null, "", window.location.href);
+window.onpopstate = function() {
+  window.history.pushState(null, "", window.location.href);
+};
+
+// Cerrar sesión
+document.getElementById('logout').addEventListener('click', async function(e){
+  e.preventDefault();
+
+  if(confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+    // Detener el escáner
+    if (html5QrCode) {
+      try {
+        await html5QrCode.stop();
+      } catch (e) {}
+    }
+    
+    localStorage.removeItem('logueado');
+
+    try {
+      await fetch("http://localhost:3000/logout", {
+        credentials: "include"
+      });
+    } catch (e) {}
+
+    // Redirección con feedback visual
+    document.body.style.opacity = '0.7';
+    setTimeout(() => {
+      window.location.href = "http://localhost:5173/";
+    }, 300);
+  }
+});
+
+// Indicador de página activa
+const currentPage = window.location.pathname.split('/').pop();
+const navLinks = document.querySelectorAll('.sidebar a');
+navLinks.forEach(link => {
+  const href = link.getAttribute('href');
+  if(href === currentPage) {
+    link.classList.add('active');
+  }
+});
+</script>
+
+</body>
+</html>

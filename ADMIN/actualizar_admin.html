@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SICAD - Buscar Guardia de Seguridad</title>
+  <link rel="stylesheet" href="../PAGINAS/../PAGINAS/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD admin</h2>
+    <div class="nav-links">
+      <a href="mock_aprendices.html">
+        <i class="fas fa-users"></i> Aprendices
+      </a>
+      <a href="mock_seguridad">
+        <i class="fas fa-users"></i> Seguridad
+      </a>
+            </a>
+      <a href="mock_administrador.html">
+        <i class="fas fa-chart-line"></i> Administrador
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="search-container">
+      <div class="search-card">
+        <div class="search-header">
+          <i class="fas fa-search"></i>
+          <h3>Buscar Administrador para Actualizar</h3>
+          <p>Ingrese los datos del administrador que desea actualizar</p>
+        </div>
+
+        <form id="formBuscar" class="search-form">
+          <div class="search-row">
+            
+            <div class="search-group">
+              <label for="usuario">
+                <i class="fas fa-id-card"></i> Tipo de Documento *
+              </label>
+              <select id="usuario" required class="select-custom">
+                <option value="">Seleccione...</option>
+                <option value="CC">Cédula de ciudadanía</option>
+                <option value="TI">Tarjeta de identidad</option>
+                <option value="CE">Cédula de extranjería</option>
+                <option value="PPT">PPT</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="search-row">
+            <div class="search-group">
+              <label for="documento">
+                <i class="fas fa-id-card-alt"></i> Número de Documento *
+              </label>
+              <input type="text" id="documento" required 
+                     placeholder="Número de identificación">
+            </div>
+          </div>
+
+          <div class="search-actions">
+            <button type="button" id="btn-cancel" class="btn-secondary">
+              <i class="fas fa-times"></i> Cancelar
+            </button>
+            <button type="submit" class="btn-primary">
+              <i class="fas fa-search"></i> Buscar Persona
+            </button>
+          </div>
+        </form>
+
+        <div id="search-messages"></div>
+      </div>
+    </div>
+  </main>
+
+<script>
+const form = document.getElementById('formBuscar');
+const tipoDoc = document.getElementById('usuario');
+const documento = document.getElementById('documento');
+const messagesDiv = document.getElementById('search-messages');
+
+function showMessage(message, type) {
+  messagesDiv.innerHTML = `<div class="alert-message ${type}">${message}</div>`;
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  if (!tipoDoc.value || !documento.value.trim()) {
+    showMessage('Complete todos los campos', 'error');
+    return;
+  }
+
+  try {
+    const res = await fetch('http://localhost:3000/buscar-admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        tipoDoc: tipoDoc.value,
+        documento: documento.value.trim()
+      })
+    });
+
+    if (!res.ok) throw new Error('Administrador no encontrado');
+
+    const data = await res.json();
+    showMessage(`Administrador encontrado: ${data.nombre} ${data.apellido}`, 'success');
+
+    setTimeout(() => {
+      location.href = `editar_administrador.html?id=${data.id}`;
+    }, 1200);
+
+  } catch (error) {
+    showMessage(error.message, 'error');
+  }
+});
+
+// Cancelar
+document.getElementById('btn-cancel').addEventListener('click', function(){
+  if(confirm('¿Desea cancelar la búsqueda?')) {
+    window.location.href = 'mock_aprendices.html';
+  }
+});
+
+
+// Cerrar sesión mejorado
+  document.getElementById('logout').addEventListener('click', async function(e){
+    e.preventDefault();
+    
+    // Mostrar confirmación
+    if(confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+      try { 
+        localStorage.removeItem('logueado'); 
+      } catch(e) {}
+      
+      try {
+        await fetch("http://localhost:3000/logout", {
+          credentials: "include"
+        });
+      } catch (e) {
+        console.log("Sesión cerrada localmente");
+      }
+      
+      // Redirección con feedback visual
+      document.body.style.opacity = '0.7';
+      setTimeout(() => {
+        window.location.href = 'http://localhost:5173/';
+      }, 300);
+    }
+  });
+
+</script>
+
+</body>
+</html>

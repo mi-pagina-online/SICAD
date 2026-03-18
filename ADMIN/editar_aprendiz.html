@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SICAD - Actualizar Aprendiz</title>
+  <link rel="stylesheet" href="../PAGINAS/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+  <aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD admin</h2>
+    <div class="nav-links">
+      <a href="mock_aprendices.html">
+        <i class="fas fa-users"></i> Aprendices
+      </a>
+      <a href="mock_seguridad">
+        <i class="fas fa-users"></i> Seguridad
+      </a>
+            </a>
+      <a href="mock_administrador.html">
+        <i class="fas fa-chart-line"></i> Administrador
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="update-container">
+      <div class="update-card">
+        <div class="update-header">
+          <i class="fas fa-user-edit"></i>
+          <h3>Actualizar Información del Aprendiz</h3>
+        </div>
+
+        <form id="formActualizar" class="update-form">
+          <div class="update-group">
+            <label for="nombre">
+              <i class="fas fa-user"></i> Nombres *
+            </label>
+            <input type="text" id="nombre" required 
+                   placeholder="Nombres completos del aprendiz">
+          </div>
+
+          <div class="update-group">
+            <label for="apellido">
+              <i class="fas fa-user"></i> Apellidos *
+            </label>
+            <input type="text" id="apellido" required 
+                   placeholder="Apellidos completos">
+          </div>
+
+          <div class="update-group">
+            <label for="correo">
+              <i class="fas fa-envelope"></i> Correo Electrónico
+            </label>
+            <input type="email" id="correo" 
+                   placeholder="correo@misena.edu.co">
+          </div>
+
+          <div class="update-group">
+            <label for="ficha">
+              <i class="fas fa-file-alt"></i> Número de Ficha *
+            </label>
+            <input type="text" id="ficha" required 
+                   placeholder="Código de la ficha">
+          </div>
+
+          <div class="update-group">
+            <label for="programa">
+              <i class="fas fa-graduation-cap"></i> Programa de Formación
+            </label>
+            <input type="text" id="programa" 
+                   placeholder="Nombre del programa">
+          </div>
+
+          <div class="update-group">
+            <label for="telefono">
+              <i class="fas fa-phone"></i> Teléfono
+            </label>
+            <input type="text" id="telefono" 
+                   placeholder="Número de contacto">
+          </div>
+
+          <div class="update-group">
+            <label for="tipoDoc">
+              <i class="fas fa-id-card"></i> Tipo de Documento *
+            </label>
+            <select id="tipoDoc" required class="select-custom">
+              <option value="">Seleccione...</option>
+              <option value="CC">Cédula de Ciudadanía</option>
+              <option value="TI">Tarjeta de Identidad</option>
+              <option value="CE">Cédula de Extranjería</option>
+              <option value="PPT">PPT</option>
+            </select>
+          </div>
+
+          <div class="update-group">
+            <label for="numeroDoc">
+              <i class="fas fa-id-card-alt"></i> Número de Documento *
+            </label>
+            <input type="text" id="numeroDoc" required 
+                   placeholder="Número de identificación">
+          </div>
+
+          <div class="update-group">
+            <label for="serial">
+              <i class="fas fa-barcode"></i> Serial del Computador
+            </label>
+            <input type="text" id="serial" 
+                   placeholder="Serial único del equipo">
+          </div>
+
+          <div class="update-group">
+            <label for="modelo">
+              <i class="fas fa-laptop"></i> Modelo del Computador
+            </label>
+            <input type="text" id="modelo" 
+                   placeholder="Modelo y características">
+          </div>
+
+          <div class="update-actions">
+            <button type="button" id="btn-cancel" class="btn-secondary">
+              <i class="fas fa-times"></i> Cancelar
+            </button>
+            <button type="submit" class="btn-primary">
+              <i class="fas fa-save"></i> Actualizar Aprendiz
+            </button>
+          </div>
+        </form>
+
+        <div id="update-messages"></div>
+      </div>
+    </div>
+  </main>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const id = params.get('id');
+
+if (!id) {
+  alert('ID no válido');
+  window.location.href = 'mock_aprendices.html';
+}
+
+// Elementos del formulario
+const form = document.getElementById('formActualizar');
+const nombre = document.getElementById('nombre');
+const apellido = document.getElementById('apellido');
+const correo = document.getElementById('correo');
+const ficha = document.getElementById('ficha');
+const telefono = document.getElementById('telefono');
+const tipoDoc = document.getElementById('tipoDoc');
+const numeroDoc = document.getElementById('numeroDoc');
+const serial = document.getElementById('serial');
+const modelo = document.getElementById('modelo');
+const programa = document.getElementById('programa');
+const messagesDiv = document.getElementById('update-messages');
+
+function showMessage(message, type) {
+  const types = {
+    success: { icon: 'check-circle', color: '#38a169', bg: '#c6f6d5' },
+    error: { icon: 'exclamation-circle', color: '#e53e3e', bg: '#fed7d7' },
+    info: { icon: 'info-circle', color: '#4299e1', bg: '#ebf8ff' }
+  };
+  
+  const config = types[type];
+  
+  messagesDiv.innerHTML = `
+    <div class="alert-message ${type}">
+      <i class="fas fa-${config.icon}"></i>
+      <div>${message}</div>
+    </div>
+  `;
+  
+  messagesDiv.style.display = 'block';
+}
+
+// Cargar datos del aprendiz
+fetch(`http://localhost:3000/aprendiz/${id}`)
+  .then(res => {
+    if (!res.ok) throw new Error('Error al cargar datos del aprendiz');
+    return res.json();
+  })
+  .then(data => {
+    nombre.value = data.nombre || '';
+    apellido.value = data.apellido || '';
+    correo.value = data.correo || '';
+    ficha.value = data.ficha || '';
+    telefono.value = data.telefono || '';
+    tipoDoc.value = data.tipo_documento || '';
+    numeroDoc.value = data.numero_documento || '';
+    serial.value = data.serial_computador || '';
+    modelo.value = data.modelo_computador || '';
+    programa.value = data.programa_formacion || '';
+  })
+  .catch(error => {
+    showMessage('Error al cargar los datos del aprendiz', 'error');
+    console.error(error);
+  });
+
+// Enviar formulario
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  // Validación
+  if (!nombre.value.trim() || !apellido.value.trim() || 
+      !ficha.value.trim() || !tipoDoc.value || !numeroDoc.value.trim()) {
+    showMessage('Por favor, complete todos los campos obligatorios', 'error');
+    return;
+  }
+
+  // Mostrar loading
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const originalText = submitBtn.innerHTML;
+  submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Actualizando...';
+  submitBtn.disabled = true;
+
+  try {
+    const response = await fetch(`http://localhost:3000/actualizar-aprendiz/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        nombre: nombre.value.trim(),
+        apellido: apellido.value.trim(),
+        correo: correo.value.trim(),
+        ficha: ficha.value.trim(),
+        telefono: telefono.value.trim(),
+        tipoDoc: tipoDoc.value,
+        numeroDoc: numeroDoc.value.trim(),
+        serial: serial.value.trim(),
+        modelo: modelo.value.trim(),
+        programa: programa.value.trim()
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Error al actualizar el aprendiz');
+    }
+
+    const result = await response.json();
+    showMessage(result.mensaje || 'Aprendiz actualizado correctamente', 'success');
+    
+    setTimeout(() => {
+      window.location.href = 'mock_aprendices.html';
+    }, 1500);
+
+  } catch (error) {
+    showMessage(error.message || 'Error al actualizar el aprendiz', 'error');
+    submitBtn.innerHTML = originalText;
+    submitBtn.disabled = false;
+  }
+});
+
+// Cancelar
+document.getElementById('btn-cancel').addEventListener('click', function(){
+  if(confirm('¿Desea cancelar la actualización? Los cambios no guardados se perderán.')) {
+    window.location.href = 'mock_aprendices.html';
+  }
+});
+
+// Validación de sesión
+if(!localStorage.getItem('logueado')){
+  window.location.href = "http://localhost:5173/";
+}
+
+// Bloquear botón atrás
+window.history.pushState(null, "", window.location.href);
+window.onpopstate = function() {
+  window.history.pushState(null, "", window.location.href);
+};
+
+// Cerrar sesión
+document.getElementById('logout').addEventListener('click', async function(e){
+  e.preventDefault();
+
+  if(confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+    localStorage.removeItem('logueado');
+    
+    try {
+      await fetch("http://localhost:3000/logout", {
+        credentials: "include"
+      });
+    } catch (e) {}
+    
+    document.body.style.opacity = '0.7';
+    setTimeout(() => {
+      window.location.href = 'http://localhost:5173/';
+    }, 300);
+  }
+});
+
+// Formato de teléfono
+telefono.addEventListener('input', function(e) {
+  let value = e.target.value.replace(/\D/g, '');
+  if (value.length > 10) value = value.substring(0, 10);
+  e.target.value = value;
+});
+
+// Formato de documento
+numeroDoc.addEventListener('input', function(e) {
+  e.target.value = e.target.value.replace(/\D/g, '');
+});
+</script>
+</body>
+</html>

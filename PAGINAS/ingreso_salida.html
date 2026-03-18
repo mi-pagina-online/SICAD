@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SICAD - Ingreso/Salida</title>
+  <link rel="stylesheet" href="../PAGINAS/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+<aside class="sidebar">
+  <h2><i class="fas fa-graduation-cap"></i> SICAD</h2>
+  <div class="nav-links">
+    <a href="mock_escanear.html">
+      <i class="fas fa-arrow-left"></i> Volver al Escáner
+    </a>
+    <a href="#" id="logout">
+      <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+    </a>
+  </div>
+</aside>
+
+<main class="content">
+  <div class="ingreso-salida-container">
+    <div class="info-card">
+      <div class="info-header">
+        <i class="fas fa-user-check"></i>
+        <h3>Registro de Ingreso/Salida</h3>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <strong><i class="fas fa-user"></i> Nombre</strong>
+          <span id="nombreTxt">--</span>
+        </div>
+        <div class="info-item">
+          <strong><i class="fas fa-user"></i> Apellido</strong>
+          <span id="apellidoTxt">--</span>
+        </div>
+        <div class="info-item">
+          <strong><i class="fas fa-file-alt"></i> Ficha</strong>
+          <span id="fichaTxt">--</span>
+        </div>
+        <div class="info-item">
+          <strong><i class="fas fa-phone"></i> Teléfono</strong>
+          <span id="telefonoTxt">--</span>
+        </div>
+        <div class="info-item">
+          <strong><i class="fas fa-id-card"></i> Tipo Documento</strong>
+          <span id="tipoDocTxt">--</span>
+        </div>
+        <div class="info-item">
+          <strong><i class="fas fa-id-card-alt"></i> Número Documento</strong>
+          <span id="numeroDocTxt">--</span>
+        </div>
+        <div class="info-item">
+          <strong><i class="fas fa-barcode"></i> Serial</strong>
+          <span id="serialTxt">--</span>
+        </div>
+        <div class="info-item">
+          <strong><i class="fas fa-laptop"></i> Modelo</strong>
+          <span id="modeloTxt">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="estado-container">
+      <div class="estado-card estado-ingreso">
+        <h4><i class="fas fa-sign-in-alt"></i> Último Ingreso</h4>
+        <p id="ingresoTxt">--:--</p>
+      </div>
+      <div class="estado-card estado-salida">
+        <h4><i class="fas fa-sign-out-alt"></i> Última Salida</h4>
+        <p id="salidaTxt">--:--</p>
+      </div>
+    </div>
+
+    <div class="actions-container">
+      <button id="btnIngreso" class="btn-success">
+        <i class="fas fa-sign-in-alt"></i> Registrar Ingreso
+      </button>
+      <button id="btnSalida" class="btn-danger">
+        <i class="fas fa-sign-out-alt"></i> Registrar Salida
+      </button>
+    </div>
+  </div>
+</main>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const aprendizId = params.get('id');
+const serial = params.get('serial');
+
+const ingresoTxt = document.getElementById('ingresoTxt');
+const salidaTxt = document.getElementById('salidaTxt');
+const modeloTxt = document.getElementById('modeloTxt');
+
+// ================= MOSTRAR DATOS =================
+fetch(`http://localhost:3000/aprendiz-completo/${aprendizId}`)
+  .then(res => res.json())
+  .then(data => {
+    document.getElementById('nombreTxt').innerText = data.nombre || '--';
+    document.getElementById('apellidoTxt').innerText = data.apellido || '--';
+    document.getElementById('fichaTxt').innerText = data.ficha || '--';
+    document.getElementById('telefonoTxt').innerText = data.telefono || '--';
+    document.getElementById('tipoDocTxt').innerText = data.tipo_documento || '--';
+    document.getElementById('numeroDocTxt').innerText = data.numero_documento || '--';
+    document.getElementById('serialTxt').innerText = data.serial_computador || '--';
+    modeloTxt.innerText = data.modelo_computador || '--';
+  })
+  .catch(error => {
+    console.error('Error cargando datos:', error);
+  });
+
+// ================= FORMATEAR FECHA =================
+function formatearFecha(fecha) {
+  if (!fecha) return "--";
+  const d = new Date(fecha);
+  return d.toLocaleString("es-CO", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+// ================= CARGAR DETALLE EN TIEMPO REAL =================
+function cargarDetalle() {
+  fetch(`http://localhost:3000/detalle-ingreso-salida/${aprendizId}`)
+    .then(res => res.json())
+    .then(data => {
+      ingresoTxt.innerText = formatearFecha(data.ingreso);
+      salidaTxt.innerText = formatearFecha(data.salida);
+    })
+    .catch(error => {
+      console.error('Error cargando detalle:', error);
+    });
+}
+
+// Cargar inicialmente y cada 3 segundos
+cargarDetalle();
+
+// ================= REGISTRAR INGRESO =================
+document.getElementById("btnIngreso").addEventListener("click", () => {
+  const btn = document.getElementById("btnIngreso");
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registrando...';
+  btn.disabled = true;
+
+  fetch("http://localhost:3000/ingreso", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: 'include',
+    body: JSON.stringify({
+      aprendiz_id: aprendizId,
+      serial: serial
+    })
+  })
+  .then(res => {
+    if (!res.ok) throw new Error('Error en la respuesta');
+    return res.json();
+  })
+  .then(data => {
+    alert(data.mensaje || "Ingreso registrado exitosamente");
+    setTimeout(() => {
+      window.location.href = "mock_actividad.html";
+    }, 1000);
+  })
+  .catch(error => {
+    alert("Error registrando ingreso: " + error.message);
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+  });
+});
+
+// ================= REGISTRAR SALIDA =================
+document.getElementById("btnSalida").addEventListener("click", () => {
+  const btn = document.getElementById("btnSalida");
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registrando...';
+  btn.disabled = true;
+
+  fetch("http://localhost:3000/salida", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: 'include',
+    body: JSON.stringify({
+      aprendiz_id: aprendizId
+    })
+  })
+  .then(res => {
+    if (!res.ok) throw new Error('Error en la respuesta');
+    return res.json();
+  })
+  .then(data => {
+    alert(data.mensaje || "Salida registrada exitosamente");
+    setTimeout(() => {
+      window.location.href = "mock_actividad.html";
+    }, 1000);
+  })
+  .catch(error => {
+    alert("Error registrando salida: " + error.message);
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+  });
+});
+
+// Validación de sesión
+if(!localStorage.getItem('logueado')){
+  window.location.href = "http://localhost:5173/";
+}
+
+// Bloquear botón atrás
+window.history.pushState(null, "", window.location.href);
+window.onpopstate = function() {
+  window.history.pushState(null, "", window.location.href);
+};
+
+// Cerrar sesión
+document.getElementById('logout').addEventListener('click', async function(e){
+  e.preventDefault();
+
+  if(confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+    localStorage.removeItem('logueado');
+    
+    try {
+      await fetch("http://localhost:3000/logout", {
+        credentials: "include"
+      });
+    } catch (e) {}
+    
+    document.body.style.opacity = '0.7';
+    setTimeout(() => {
+      window.location.href = 'http://localhost:5173/';
+    }, 300);
+  }
+});
+</script>
+</body>
+</html>

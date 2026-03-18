@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eliminar Guardia</title>
+<link rel="stylesheet" href="../PAGINAS/../PAGINAS/style.css">
+</head>
+
+<body>
+
+    <aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD admin</h2>
+    <div class="nav-links">
+      <a href="mock_aprendices.html">
+        <i class="fas fa-users"></i> Aprendices
+      </a>
+      <a href="mock_seguridad">
+        <i class="fas fa-users"></i> Seguridad
+      </a>
+            </a>
+      <a href="mock_administrador.html">
+        <i class="fas fa-chart-line"></i> Administrador
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+<div class="search-container">
+  <div class="search-card">
+
+    <h2>Confirmar Eliminación</h2>
+    <p>Verifique la información antes de eliminar el usuario</p>
+
+    <div id="datos-usuario"></div>
+
+    <div class="search-actions" style="margin-top:20px;">
+      <button id="btn-cancelar" class="btn-secondary">
+        Cancelar
+      </button>
+
+      <button id="btn-eliminar" class="btn-primary" style="background:#e53e3e;">
+        Eliminar Usuario
+      </button>
+    </div>
+
+    <div id="mensaje"></div>
+
+  </div>
+</div>
+
+<script>
+
+const params = new URLSearchParams(window.location.search);
+const id = params.get('id');
+
+if(!id){
+  window.location.href = "mock_seguridad";
+}
+
+const datosDiv = document.getElementById("datos-usuario");
+const mensajeDiv = document.getElementById("mensaje");
+
+// ==========================
+// CARGAR DATOS DEL GUARDIA
+// ==========================
+fetch(`http://localhost:3000/guardia/${id}`, {
+  credentials: "include"
+})
+.then(res => {
+  if(!res.ok) throw new Error("No se encontró el usuario");
+  return res.json();
+})
+.then(data => {
+
+  datosDiv.innerHTML = `
+    <p><strong>Nombre:</strong> ${data.nombre}</p>
+    <p><strong>Apellido:</strong> ${data.apellido}</p>
+    <p><strong>Tipo Documento:</strong> ${data.tipoDoc}</p>
+    <p><strong>Número Documento:</strong> ${data.usuario}</p>
+    <p><strong>Correo:</strong> ${data.correo || '—'}</p>
+    <p><strong>Teléfono:</strong> ${data.telefono || '—'}</p>
+  `;
+
+})
+.catch(err => {
+  mensajeDiv.innerHTML = `<p style="color:red;">${err.message}</p>`;
+});
+
+
+// ==========================
+// BOTÓN CANCELAR
+// ==========================
+document.getElementById("btn-cancelar")
+.addEventListener("click", () => {
+  window.location.href = "mock_seguridad";
+});
+
+
+// ==========================
+// BOTÓN ELIMINAR
+// ==========================
+document.getElementById("btn-eliminar")
+.addEventListener("click", async () => {
+
+  if(!confirm("¿Estás seguro de eliminar este usuario? Esta acción no se puede deshacer.")){
+    return;
+  }
+
+  try {
+
+    const res = await fetch(`http://localhost:3000/eliminar-guardia/${id}`, {
+      method: "DELETE",
+      credentials: "include"
+    });
+
+    if(!res.ok) throw new Error("No se pudo eliminar el usuario");
+
+    const data = await res.json();
+
+    mensajeDiv.innerHTML = `
+      <p style="color:green;">${data.mensaje}</p>
+    `;
+
+    setTimeout(() => {
+      window.location.href = "mock_seguridad";
+    }, 1500);
+
+  } catch (error) {
+    mensajeDiv.innerHTML = `
+      <p style="color:red;">${error.message}</p>
+    `;
+  }
+
+});
+
+</script>
+
+</body>
+</html>

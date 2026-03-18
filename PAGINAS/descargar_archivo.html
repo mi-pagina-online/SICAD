@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Aprendices - Maqueta</title>
+  <link rel="stylesheet" href="../PAGINAS/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD</h2>
+    <div class="nav-links">
+      <a href="mock_actividad.html" class="active">
+        <i class="fas fa-chart-line"></i> Actividad
+      </a>
+      <a href="mock_escanear.html">
+        <i class="fas fa-qrcode"></i> Escanear QR
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+  <main class="content">
+  <h3>Descargar Archivo Excel</h3>
+
+  <button id="btnDescargar">Descargar Archivo</button>
+</main>
+
+<script>
+document.getElementById("btnDescargar").addEventListener("click", () => {
+  const tipo = localStorage.getItem("tipoFiltro");
+  const fecha = localStorage.getItem("fechaSeleccion");
+
+  if(!tipo || !fecha){
+    alert("No hay filtros seleccionados");
+    return;
+  }
+
+  window.location.href = `http://localhost:3000/descargar-excel?tipo=${tipo}&fecha=${fecha}`;
+});
+
+// ⛔ Si NO está logueado → sacar al inicio
+if(!localStorage.getItem('logueado')){
+  window.location.href = "http://localhost:5173/";
+}
+
+// 🔐 Bloquear botón ATRÁS del navegador
+window.history.pushState(null, "", window.location.href);
+window.onpopstate = function() {
+  window.history.pushState(null, "", window.location.href);
+};
+
+// 🚪 BOTÓN CERRAR SESIÓN
+document.getElementById('logout').addEventListener('click', async function(e){
+  e.preventDefault();
+
+  localStorage.removeItem('logueado');
+
+  try {
+    await fetch("http://localhost:3000/logout", {
+      credentials: "include"
+    });
+  } catch (e) {}
+
+  window.location.href = "http://localhost:5173/";
+});
+
+</script>
+</body>
+</html>

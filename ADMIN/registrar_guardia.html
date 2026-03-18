@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SICAD - Guardia de Seguridad</title>
+  <link rel="stylesheet" href="../PAGINAS/../PAGINAS/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+  <aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD</h2>
+    <div class="nav-links">
+      <a href="mock_aprendices.html">
+        <i class="fas fa-users"></i> Aprendices
+      </a>
+      <a href="mock_seguridad">
+        <i class="fas fa-users"></i> Seguridad
+      </a>
+            </a>
+      <a href="mock_administrador.html">
+        <i class="fas fa-chart-line"></i> Administrador
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="content-header">
+      <h3><i class="fas fa-user-plus"></i> Registrar Nuevo Guardia</h3>
+      <p class="content-subtitle">Complete todos los campos para registrar un nuevo guardia en el sistema</p>
+    </div>
+
+    <div class="form-container">
+      <div class="form-stepper">
+        <div class="step active">
+          <div class="step-circle">1</div>
+          <div class="step-label">Información Personal</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="step">
+          <div class="step-circle">2</div>
+          <div class="step-label">Información de Acceso</div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <form id="formRegistrar">
+          <fieldset class="form-section">
+            <legend><i class="fas fa-user"></i> Información Personal</legend>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label for="nombre">
+                  <i class="fas fa-user-circle"></i> Nombres del Guardia *
+                </label>
+                <input id="nombre" name="nombre" required 
+                       placeholder="Ingrese los nombres completos">
+                <small class="form-hint">Ejemplo: Juan Carlos</small>
+              </div>
+              <div class="form-group">
+                <label for="apellido">
+                  <i class="fas fa-user-circle"></i> Apellidos *
+                </label>
+                <input id="apellido" name="apellido" required 
+                       placeholder="Ingrese los apellidos completos">
+                <small class="form-hint">Ejemplo: Pérez Rodríguez</small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="usuario">
+                  <i class="fas fa-id-card"></i> Tipo de Documento *
+                </label>
+                <select id="usuario" name="usuario" required class="select-custom">
+                  <option value="">Seleccione un tipo</option>
+                  <option value="CC">Cédula de Ciudadanía</option>
+                  <option value="CE">Cédula de Extranjería</option>
+                  <option value="PAS">Pasaporte</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="numeroDoc">
+                  <i class="fas fa-id-card-alt"></i> Número de Documento *
+                </label>
+                <input id="numeroDoc" name="numeroDoc" required 
+                       placeholder="Número de identificación">
+                <small class="form-hint">Sin puntos ni espacios</small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="correo">
+                  <i class="fas fa-envelope"></i> Correo Electrónico
+                </label>
+                <input id="correo" name="correo" type="email" 
+                       placeholder="ejemplo@misena.edu.co">
+                <small class="form-hint">Correo Personal preferiblemente</small>
+              </div>
+              <div class="form-group">
+                <label for="telefono">
+                  <i class="fas fa-phone"></i> Teléfono
+                </label>
+                <input id="telefono" name="telefono" 
+                       placeholder="Número de contacto">
+                <small class="form-hint">Incluya código de área</small>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="form-section">
+            <legend><i class="fas fa-laptop"></i> Registro de Acceso</legend>
+            
+
+
+
+            <div class="form-row">
+  <div class="form-group">
+    <label for="clave">
+      <i class="fas fa-barcode"></i> Contraseña del Guardia
+    </label>
+
+    <div style="display:flex; gap:10px;">
+      <input id="clave" name="clave"
+             placeholder="Clave única del guardia">
+      
+      <!-- BOTÓN GENERAR -->
+      <button type="button"
+              onclick="generarContrasena()"
+              style="padding:8px 12px; border-radius:6px; background:#4CAF50; color:white; border:none; cursor:pointer;">
+        Generar
+      </button>
+    </div>
+
+    <small class="form-hint">La clave debe ser asignada por el administrador o puede crear una aleatoriamente</small>
+  </div>
+</div>
+          </fieldset>
+
+          <div class="form-actions">
+            <div class="required-note">
+              <span class="required-mark">*</span> Campos obligatorios
+            </div>
+            
+            <div class="action-buttons">
+              <button type="button" id="btn-cancel" class="btn-secondary">
+                <i class="fas fa-times"></i> Cancelar
+              </button>
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-save"></i> Registrar Guardia
+              </button>
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <div id="form-messages"></div>
+  </main>
+
+  <script>
+    // Cerrar sesión
+    document.getElementById('logout').addEventListener('click', async function(e){
+      e.preventDefault();
+      
+      if(confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+        localStorage.removeItem('logueado');
+        
+        try {
+          await fetch("http://localhost:3000/logout", {
+            credentials: "include"
+          });
+        } catch (e) {}
+        
+        document.body.style.opacity = '0.7';
+        setTimeout(() => {
+          window.location.href = 'http://localhost:5173/';
+        }, 300);
+      }
+    });
+
+    // Cancelar registro
+    document.getElementById('btn-cancel').addEventListener('click', function(){
+      if(confirm('¿Desea cancelar el registro? Los datos no guardados se perderán.')) {
+        window.location.href = 'mock_seguridad';
+      }
+    });
+
+    // Validación en tiempo real
+    const form = document.getElementById('formRegistrar');
+    const inputs = form.querySelectorAll('input[required], select[required]');
+    
+    inputs.forEach(input => {
+      input.addEventListener('blur', function() {
+        if (!this.value.trim()) {
+          this.style.borderColor = '#e53e3e';
+          this.parentElement.classList.add('error');
+        } else {
+          this.style.borderColor = '#e2e8f0';
+          this.parentElement.classList.remove('error');
+        }
+      });
+      
+      input.addEventListener('input', function() {
+        this.style.borderColor = '#4299e1';
+        this.parentElement.classList.remove('error');
+      });
+    });
+
+    // Enviar formulario al backend
+    form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      
+      // Validación antes de enviar
+      let isValid = true;
+      inputs.forEach(input => {
+        if (!input.value.trim()) {
+          input.style.borderColor = '#e53e3e';
+          input.parentElement.classList.add('error');
+          isValid = false;
+        }
+      });
+      
+      if (!isValid) {
+        showMessage('Por favor, complete todos los campos obligatorios marcados con *', 'error');
+        return;
+      }
+
+      // Mostrar loading
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const originalText = submitBtn.innerHTML;
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registrando...';
+      submitBtn.disabled = true;
+
+      const datos = {
+  nombre: document.getElementById('nombre').value.trim(),
+  apellido: document.getElementById('apellido').value.trim(),
+  correo: document.getElementById('correo').value.trim(),
+  telefono: document.getElementById('telefono').value.trim(),
+  usuario: document.getElementById('usuario').value,
+  numeroDoc: document.getElementById('numeroDoc').value.trim(),
+  clave: document.getElementById('clave').value.trim()
+};
+
+      try {
+        const response = await fetch('http://localhost:3000/registrar-guardia', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(datos)
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          showMessage(result.mensaje, 'success');
+          setTimeout(() => {
+            window.location.href = 'mock_seguridad';
+          }, 1500);
+        } else {
+          showMessage(result.mensaje || 'Error al registrar aprendiz', 'error');
+          submitBtn.innerHTML = originalText;
+          submitBtn.disabled = false;
+        }
+
+      } catch (error) {
+        showMessage('No se pudo conectar con el servidor. Verifique su conexión.', 'error');
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+      }
+    });
+
+    function showMessage(message, type) {
+      const messagesDiv = document.getElementById('form-messages');
+      const types = {
+        success: { icon: 'check-circle', color: '#38a169', bg: '#c6f6d5' },
+        error: { icon: 'exclamation-circle', color: '#e53e3e', bg: '#fed7d7' },
+        info: { icon: 'info-circle', color: '#4299e1', bg: '#ebf8ff' }
+      };
+      
+      const config = types[type];
+      
+      messagesDiv.innerHTML = `
+        <div class="alert-message ${type}">
+          <i class="fas fa-${config.icon}"></i>
+          <div>${message}</div>
+        </div>
+      `;
+      
+      messagesDiv.style.display = 'block';
+      
+      // Auto ocultar mensajes de éxito después de 5 segundos
+      if (type === 'success') {
+        setTimeout(() => {
+          messagesDiv.style.display = 'none';
+        }, 5000);
+      }
+    }
+
+    // Validación de sesión
+    if(!localStorage.getItem('logueado')){
+      window.location.href = "http://localhost:5173/";
+    }
+
+    // Bloquear botón atrás
+    window.history.pushState(null, "", window.location.href);
+    window.onpopstate = function() {
+      window.history.pushState(null, "", window.location.href);
+    };
+
+    // Indicador de página activa
+    const navLinks = document.querySelectorAll('.sidebar a');
+    navLinks.forEach(link => {
+      if(link.href.includes('mock_seguridad')) {
+        link.classList.add('active');
+      }
+    });
+
+    // Formato de teléfono
+    document.getElementById('telefono').addEventListener('input', function(e) {
+      let value = e.target.value.replace(/\D/g, '');
+      if (value.length > 10) value = value.substring(0, 10);
+      e.target.value = value;
+    });
+
+    // Formato de documento
+    document.getElementById('numeroDoc').addEventListener('input', function(e) {
+      e.target.value = e.target.value.replace(/\D/g, '');
+    });
+
+    function generarContrasena() {
+  const caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*";
+  let password = "";
+  
+  for (let i = 0; i < 10; i++) {
+    password += caracteres.charAt(Math.floor(Math.random() * caracteres.length));
+  }
+
+  document.getElementById("clave").value = password;
+}
+  </script>
+
+</body>
+</html>

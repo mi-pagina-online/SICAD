@@ -1,0 +1,59 @@
+.conversor-container {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: white;
+}
+
+.conversor-container h1 {
+  font-size: 2.5rem;
+  margin-bottom: 30px;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.conversor-container h3 {
+  font-size: 1.5rem;
+  margin: 20px 0 10px;
+}
+
+.conversor-container input {
+  padding: 12px 20px;
+  font-size: 16px;
+  border: 2px solid #ddd;
+  border-radius: 25px;
+  width: 80%;
+  max-width: 400px;
+  margin: 10px 0;
+}
+
+.conversor-container button {
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  margin: 10px;
+  border-radius: 25px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.conversor-container p {
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #333;
+  padding: 15px;
+  border-radius: 10px;
+  min-width: 300px;
+  max-width: 500px;
+  margin: 15px auto;
+  font-size: 18px;
+}
+
+.conversor-container button:last-child {
+  background-color: #f44336;
+  margin-top: 30px;
+}

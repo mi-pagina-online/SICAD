@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>SICAD - Código QR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../PAGINAS/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Librerías -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+
+<body>
+  <aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD</h2>
+    <div class="nav-links">
+      <a href="mock_aprendices.html">
+        <i class="fas fa-users"></i> Aprendices
+      </a>
+      <a href="descargar.html">
+        <i class="fas fa-arrow-left"></i> Volver a Buscar
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="qr-container">
+      <div class="qr-card">
+        <div class="qr-header">
+          <i class="fas fa-qrcode"></i>
+          <h3>Código QR del Aprendiz</h3>
+          <p>Este código QR contiene el serial único del computador asignado</p>
+        </div>
+
+        <div class="qr-display">
+          <h4 id="nombre"></h4>
+          <div id="qrcode"></div>
+          <div class="qr-info">
+            <p><strong>Serial:</strong> <span id="serial"></span></p>
+            <p><strong>Ficha:</strong> <span id="ficha"></span></p>
+            <p><strong>Documento:</strong> <span id="documento"></span></p>
+          </div>
+        </div>
+
+        <div class="qr-actions">
+          <button id="btnDescargar" class="btn-success">
+            <i class="fas fa-download"></i> Descargar QR en PDF
+          </button>
+          <button id="btnImprimir" class="btn-primary">
+            <i class="fas fa-print"></i> Imprimir Código QR
+          </button>
+          <button id="btnVolver" class="btn-secondary">
+            <i class="fas fa-arrow-left"></i> Volver
+          </button>
+        </div>
+
+        <div id="qr-messages"></div>
+      </div>
+    </div>
+  </main>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const id = params.get('id');
+
+if (!id) {
+  alert('ID inválido');
+  window.location.href = 'descargar.html';
+}
+
+function showMessage(message, type) {
+  const messagesDiv = document.getElementById('qr-messages');
+  const types = {
+    success: { icon: 'check-circle', color: '#38a169', bg: '#c6f6d5' },
+    error: { icon: 'exclamation-circle', color: '#e53e3e', bg: '#fed7d7' },
+    info: { icon: 'info-circle', color: '#4299e1', bg: '#ebf8ff' }
+  };
+  
+  const config = types[type];
+  
+  messagesDiv.innerHTML = `
+    <div class="alert-message ${type}">
+      <i class="fas fa-${config.icon}"></i>
+      <div>${message}</div>
+    </div>
+  `;
+  
+  messagesDiv.style.display = 'block';
+}
+
+// Cargar datos del aprendiz y generar QR
+fetch(`http://localhost:3000/aprendiz/${id}`)
+  .then(res => {
+    if (!res.ok) throw new Error('Error al cargar datos');
+    return res.json();
+  })
+  .then(data => {
+    document.getElementById('nombre').innerText = 
+      data.nombre + ' ' + data.apellido;
+    document.getElementById('serial').innerText = 
+      data.serial_computador || 'No asignado';
+    document.getElementById('ficha').innerText = data.ficha || '--';
+    document.getElementById('documento').innerText = 
+      (data.tipo_documento || '') + ' ' + (data.numero_documento || '');
+
+    // Generar QR
+    const qrContainer = document.getElementById('qrcode');
+    new QRCode(qrContainer, {
+      text: data.serial_computador || 'SENA-ACCESS-' + data.id,
+      width: 200,
+      height: 200,
+      colorDark: "#2c5282",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    showMessage('Código QR generado correctamente', 'success');
+  })
+  .catch(error => {
+    showMessage('Error al generar el código QR: ' + error.message, 'error');
+    console.error(error);
+  });
+
+// Descargar PDF
+document.getElementById('btnDescargar').addEventListener('click', () => {
+  const btn = document.getElementById('btnDescargar');
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando PDF...';
+  btn.disabled = true;
+
+  const element = document.querySelector('.qr-display');
+  
+  const opt = {
+    margin: 10,
+    filename: 'codigo_qr_aprendiz.pdf',
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2 },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+
+  html2pdf().set(opt).from(element).save().then(() => {
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+    showMessage('PDF generado y descargado correctamente', 'success');
+  }).catch(error => {
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+    showMessage('Error al generar el PDF: ' + error.message, 'error');
+  });
+});
+
+// Imprimir
+document.getElementById('btnImprimir').addEventListener('click', () => {
+  const printContent = document.querySelector('.qr-display').innerHTML;
+  const originalContent = document.body.innerHTML;
+  
+  document.body.innerHTML = `
+    <div style="padding: 40px; text-align: center;">
+      <h2>SICAD - Código QR</h2>
+      ${printContent}
+      <p style="margin-top: 30px; font-size: 0.9em; color: #666;">
+        Generado el ${new Date().toLocaleDateString('es-CO')}
+      </p>
+    </div>
+  `;
+  
+  window.print();
+  document.body.innerHTML = originalContent;
+  window.location.reload();
+});
+
+// Volver
+document.getElementById('btnVolver').addEventListener('click', () => {
+  window.location.href = 'descargar.html';
+});
+
+// Validación de sesión
+if(!localStorage.getItem('logueado')){
+  window.location.href = "http://localhost:5173/";
+}
+
+// Bloquear botón atrás
+window.history.pushState(null, "", window.location.href);
+window.onpopstate = function() {
+  window.history.pushState(null, "", window.location.href);
+};
+
+// Cerrar sesión
+document.getElementById('logout').addEventListener('click', async function(e){
+  e.preventDefault();
+
+  if(confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+    localStorage.removeItem('logueado');
+    
+    try {
+      await fetch("http://localhost:3000/logout", {
+        credentials: "include"
+      });
+    } catch (e) {}
+    
+    document.body.style.opacity = '0.7';
+    setTimeout(() => {
+      window.location.href = 'http://localhost:5173/';
+    }, 300);
+  }
+});
+</script>
+
+<style>
+.qr-info {
+  margin-top: 20px;
+  padding: 15px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.qr-info p {
+  margin: 8px 0;
+  color: #4a5568;
+}
+
+.qr-info strong {
+  color: #2d3748;
+  min-width: 100px;
+  display: inline-block;
+}
+</style>
+</body>
+</html>

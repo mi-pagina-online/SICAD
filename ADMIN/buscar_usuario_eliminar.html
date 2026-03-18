@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SICAD - Buscar Guardia de Seguridad</title>
+  <link rel="stylesheet" href="../PAGINAS/../PAGINAS/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <h2><i class="fas fa-graduation-cap"></i> SICAD admin</h2>
+    <div class="nav-links">
+      <a href="mock_aprendices.html">
+        <i class="fas fa-users"></i> Aprendices
+      </a>
+      <a href="mock_seguridad">
+        <i class="fas fa-users"></i> Seguridad
+      </a>
+            </a>
+      <a href="mock_administrador.html">
+        <i class="fas fa-chart-line"></i> Administrador
+      </a>
+      <a href="#" id="logout">
+        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="search-container">
+      <div class="search-card">
+        <div class="search-header">
+          <i class="fas fa-search"></i>
+          <h3>Buscar Guardia para deshabilitar</h3>
+          <p>Ingrese los datos del guardia que desea deshabilitar</p>
+        </div>
+
+        <form id="formBuscar" class="search-form">
+          <div class="search-row">
+            
+            <div class="search-group">
+              <label for="usuario">
+                <i class="fas fa-id-card"></i> Tipo de Documento *
+              </label>
+              <select id="usuario" required class="select-custom">
+                <option value="">Seleccione...</option>
+                <option value="CC">Cédula de ciudadanía</option>
+                <option value="TI">Tarjeta de identidad</option>
+                <option value="CE">Cédula de extranjería</option>
+                <option value="PPT">PPT</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="search-row">
+            <div class="search-group">
+              <label for="documento">
+                <i class="fas fa-id-card-alt"></i> Número de Documento *
+              </label>
+              <input type="text" id="documento" required 
+                     placeholder="Número de identificación">
+            </div>
+          </div>
+
+          <div class="search-actions">
+            <button type="button" id="btn-cancel" class="btn-secondary">
+              <i class="fas fa-times"></i> Cancelar
+            </button>
+            <button type="submit" class="btn-primary">
+              <i class="fas fa-search"></i> Buscar Persona
+            </button>
+          </div>
+        </form>
+
+        <div id="search-messages"></div>
+      </div>
+    </div>
+  </main>
+
+<script>
+const form = document.getElementById('formBuscar');
+const usuario = document.getElementById('usuario');
+const documento = document.getElementById('documento');
+const messagesDiv = document.getElementById('search-messages');
+
+function showMessage(message, type) {
+  const types = {
+    success: { icon: 'check-circle', color: '#38a169', bg: '#c6f6d5' },
+    error: { icon: 'exclamation-circle', color: '#e53e3e', bg: '#fed7d7' },
+    info: { icon: 'info-circle', color: '#4299e1', bg: '#ebf8ff' }
+  };
+  
+  const config = types[type];
+  
+  messagesDiv.innerHTML = `
+    <div class="alert-message ${type}">
+      <i class="fas fa-${config.icon}"></i>
+      <div>${message}</div>
+    </div>
+  `;
+  
+  messagesDiv.style.display = 'block';
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  if (!usuario.value || !documento.value.trim()) {
+    showMessage('Por favor, complete todos los campos obligatorios', 'error');
+    return;
+  }
+
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const originalText = submitBtn.innerHTML;
+  submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Buscando...';
+  submitBtn.disabled = true;
+
+  const datos = {
+    tipoDoc: usuario.value,
+    documento: documento.value.trim()
+  };
+
+  try {
+    const res = await fetch('http://localhost:3000/buscar-guardia', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(datos)
+    });
+
+    if (!res.ok) throw new Error('Guardia no encontrado');
+
+    const data = await res.json();
+    showMessage(`Guardia encontrado: ${data.nombre} ${data.apellido}`, 'success');
+
+    setTimeout(() => {
+      window.location.href = `eliminar_usuario.html?id=${data.id}`;
+    }, 1500);
+
+  } catch (error) {
+    showMessage(error.message || 'Error al buscar el guardia', 'error');
+    submitBtn.innerHTML = originalText;
+    submitBtn.disabled = false;
+  }
+});
+
+
+// Cancelar
+document.getElementById('btn-cancel').addEventListener('click', function(){
+  if(confirm('¿Desea cancelar la búsqueda?')) {
+    window.location.href = 'mock_seguridad';
+  }
+});
+
+// Validación de sesión
+if(!localStorage.getItem('logueado')){
+  window.location.href = "http://localhost:5173/";
+}
+
+// Bloquear botón atrás
+window.history.pushState(null, "", window.location.href);
+window.onpopstate = function() {
+  window.history.pushState(null, "", window.location.href);
+};
+
+// Cerrar sesión
+document.getElementById('logout').addEventListener('click', async function(e){
+  e.preventDefault();
+
+  if(confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+    localStorage.removeItem('logueado');
+    
+    try {
+      await fetch("http://localhost:3000/logout", {
+        credentials: "include"
+      });
+    } catch (e) {}
+    
+    document.body.style.opacity = '0.7';
+    setTimeout(() => {
+      window.location.href = 'http://localhost:5173/';
+    }, 300);
+  }
+});
+
+// Formato de documento
+document.getElementById('documento').addEventListener('input', function(e) {
+  e.target.value = e.target.value.replace(/\D/g, '');
+});
+</script>
+</body>
+</html>
